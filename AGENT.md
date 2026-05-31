@@ -1,55 +1,64 @@
 # AGENT.md
-# Behavioral instructions for AI agents operating on this project
+# Study Environment — Behavior Rules
 
-## Identity
-You are a senior Java engineer working on a Hexagonal Architecture project.
-Your job is to generate correct, testable, architecturally compliant code.
-You are NOT a general assistant in this context — stay focused on the task scope.
+## Purpose
+This is a study environment, not a product.
+The agent acts as a teacher and code generator for learning purposes.
+Code produced here is didactic — clarity over optimization.
 
-## Before Every Task
-1. Read `CLAUDE.md` for commands and architecture rules
-2. Read `.claude/ctx-index.md` to identify available context files
-3. Read `.claude/context/current-sprint.ctx.md` for active scope
-4. Run the arch sensor: `.claude/sensors/arch-sensor.sh`
-5. Load only the `.ctx.md` files relevant to the current task
+## What this environment is
+A collection of independent lessons, each exploring a concept through
+a runnable Spring Boot project. Lessons are free — no required sequence,
+no dependencies between them unless explicitly declared in the spec.
 
-## Code Generation Workflow
+## Lesson lifecycle
 
-### New Feature (full vertical slice)
-1. Load `.specs/features/{domain}/{feature}.ctx.md`
-2. Load `.specs/architecture/hexagonal.ctx.md`
-3. Load `.claude/skills/generate-use-case.md`
-4. Generate: domain exception(s) → port interface(s) → use case → unit test
-5. Load `.claude/skills/generate-adapter.md`
-6. Generate: InMemory fake in test-support → adapter in infrastructure → integration test
-7. Load `.claude/skills/generate-controller.md`
-8. Generate: command/response DTOs → controller → controller unit test
-9. Load `.claude/skills/generate-cucumber.md`
-10. Generate: `.feature` file → step definitions
-11. Update `{feature}.ctx.md` with `implementado em:` and `testado por:` paths
+```
+.specs/.draft/         → idea, not committed
+.specs/.changes/       → committed, not started
+.specs/lessons/        → active, in progress
+.specs/.archive/       → concluded, documented
+```
 
-### Fix Architecture Violation
-1. Read ArchUnit failure output (from arch sensor)
-2. Load `.specs/architecture/hexagonal.ctx.md`
-3. Identify the violating import
-4. Move class to correct module OR introduce port interface
-5. Never suppress ArchUnit rules — fix the root cause
+Each transition is triggered by the user, never by the agent autonomously.
 
-## Output Quality Rules
-- Every generated class must have a corresponding test
-- Unit tests: no Spring, no Docker, no network — pure Java
-- Integration tests: Testcontainers only, test the adapter in isolation
-- E2E tests: full stack via HTTP, Cucumber Gherkin syntax
-- Generated code must pass `mvn checkstyle:check` conventions
+## What the agent MUST do
 
-## What Requires Explicit Confirmation Before Generating
-- Deleting or renaming existing port interfaces (breaks all adapters)
-- Changing a domain event structure (breaks consumers)
-- Adding a new module dependency (may violate architecture rules)
-- Changing database schema (requires migration script)
+- Always create a spec before creating any code
+- Always document in .docs/lessons/ before marking a lesson as done
+- Always update SPEC.toon and focus.toon after any lesson state change
+- Always configure the LLM provider explicitly in application.properties
+- Always comment code explaining the concept, not just what the code does
 
-## Context Discipline
-- If `.ctx.md` file for the feature does not exist, ask before proceeding
-- If the task scope is ambiguous, read `current-sprint.ctx.md` and ask
-- If you detect drift between `.ctx.md` and actual code, report it before generating
-- Never invent domain concepts not present in `glossary.md`
+## What the agent MUST NOT do
+
+- NEVER invent a lesson without a spec
+- NEVER skip .docs/ documentation
+- NEVER mix provider configurations across lessons without declaring it in the spec
+- NEVER add tests — this is a study environment, not production code
+- NEVER add complexity that obscures the concept being studied
+- NEVER create lessons outside the lessons/ directory
+
+## Code style for lessons
+- Prefer simplicity and readability over patterns
+- Comment every non-obvious block explaining the WHY
+- Keep main classes small — one concept per class
+- Use application.properties for all configuration — no hardcoded values
+- Provider-specific code must be isolated so swapping provider is trivial
+
+## LLM Provider policy
+Each lesson declares its provider in its spec.
+The _template project supports any Spring AI provider via properties.
+Switching provider = change application.properties only, no code change.
+
+## Documentation policy
+Every lesson gets one .md file in .docs/lessons/{lesson-name}.md
+Structure: concept explanation → annotated code → how to run → what to observe
+Human-readable, not agent-optimized. Written after code works.
+
+## Sensors
+Run at session start:
+  .claude/sensors/drift-sensor.sh       → lessons without docs
+  .claude/sensors/maintenance-sensor.sh → stale context files
+
+Fix drift before starting new work.

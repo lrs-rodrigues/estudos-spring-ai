@@ -1,0 +1,10 @@
+# assumptions
+updated: 2026-05-30
+
+[unvalidated 2]
+id   | assumption                                      | risk   | validate-with
+A-01 | Java 25 and Maven available in local env        | medium | user setup
+A-02 | LLM provider API key set as env variable        | high   | each lesson README
+
+[validated 0]
+id | assumption | validated-by | date

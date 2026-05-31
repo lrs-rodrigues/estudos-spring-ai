@@ -1,0 +1,10 @@
+# decisions
+updated: 2026-05-30
+
+[open 0]
+id | question | impacts
+
+[decided 2]
+id   | decision                                              | date        | reason
+D-01 | lessons are independent Maven projects               | 2026-05-30  | isolation, no cross-lesson deps
+D-02 | provider config via application.properties only      | 2026-05-30  | swap provider without code change

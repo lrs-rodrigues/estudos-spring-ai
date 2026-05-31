@@ -1,94 +1,65 @@
 # CLAUDE.md
-# Agent instruction file — read this first, every session
-
-## Project
-Java 25 · Maven multi-module · Hexagonal Architecture · Spring Boot 4
+# Study Environment — Claude Operational Config
 
 ## Commands
+
 ```bash
-# Build
-mvn clean install -DskipTests
+# build a lesson
+cd lessons/{lesson-name} && mvn clean package -q
 
-# Unit tests only (fast, no infrastructure)
-mvn test -pl domain,application,test-support
+# run a lesson
+cd lessons/{lesson-name} && mvn spring-boot:run
 
-# Integration tests (Testcontainers — requires Docker)
-mvn verify -pl infrastructure,web
+# build all lessons
+find lessons/ -name "pom.xml" -not -path "*/_template/*" \
+  -execdir mvn clean package -q \;
 
-# E2E / Cucumber
-mvn verify -pl e2e
-
-# All tests
-mvn verify
-
-# Architecture rules (ArchUnit)
-mvn test -pl domain -Dtest="*ArchTest"
-
-# Lint / static analysis
-mvn checkstyle:check spotbugs:check
+# run sensors
+bash .claude/sensors/drift-sensor.sh
+bash .claude/sensors/maintenance-sensor.sh
 ```
 
-## Modules
-| Module         | Responsibility                                      |
-|----------------|-----------------------------------------------------|
-| domain         | Entities, value objects, ports (interfaces), exceptions |
-| application    | Use cases — orchestration only, no Spring           |
-| infrastructure | Adapters out: JPA, Kafka, HTTP clients              |
-| web            | Adapters in: REST controllers, DTOs                 |
-| bootstrap      | @SpringBootApplication, DI wiring, config           |
-| test-support   | InMemory fakes, fixtures, shared test utilities     |
-| e2e            | Cucumber feature files + step definitions           |
+## Session start protocol
 
-## Context Loading Strategy
-Always load first:
-- `.claude/ctx-index.md`
-- `.claude/context/current-sprint.ctx.md`
+1. run drift-sensor.sh → read output
+2. run maintenance-sensor.sh → read output
+3. fix any drift or maintenance issues before new work
+4. load: .specs/SPEC.toon
+5. load: .claude/context/focus.toon
+6. proceed with requested task
 
-Load based on task type:
-- **new feature**      → `.specs/features/{domain}/{feature}.ctx.md` + `.specs/architecture/hexagonal.ctx.md`
-- **new use case**     → `.specs/features/{domain}/{feature}.ctx.md` + `.claude/skills/generate-use-case.md`
-- **new adapter**      → `infrastructure/MODULE.ctx.md` + `.claude/skills/generate-adapter.md`
-- **new controller**   → `web/MODULE.ctx.md` + `.claude/skills/generate-controller.md`
-- **cucumber scenario**→ `.specs/features/{domain}/{feature}.ctx.md` + `.claude/skills/generate-cucumber.md`
-- **new concept/name** → `.specs/glossary.md` (only this case)
-- **arch violation**   → `.specs/architecture/hexagonal.ctx.md` + sensor output
+## Context loading by task
 
-Never load:
-- Human `.md` files when `.ctx.md` counterpart exists
-- Raw Gradle/Maven test logs — use sensor output instead
-- Multiple feature `.ctx.md` files in the same session
-- `glossary.md` unless creating or renaming domain concepts
+### create new lesson
+load:
+  - .specs/SPEC.toon
+  - .claude/skills/create-lesson.md
+  - .specs/lessons/_template.ctx.md
 
-## Architecture Rules (enforced by ArchUnit — see DomainArchTest)
-- `domain/` NEVER imports `infrastructure/`, `web/`, `bootstrap/`, or Spring
-- `application/` NEVER imports `infrastructure/` or `web/`
-- Ports are interfaces defined in `domain/ports/`
-- Adapters implement ports and live in `infrastructure/`
-- Use cases live in `application/`, use constructor injection only
-- `web/` calls use cases only — never domain services or repositories directly
+### document a lesson
+load:
+  - .specs/lessons/{lesson-name}.ctx.md
+  - .claude/skills/document-lesson.md
+  - .docs/_template.md
 
-## Naming Conventions
-- Use case:       `{Action}{Entity}UseCase`         e.g. `CreateOrderUseCase`
-- Port in:        `{Entity}Port` in domain/ports/in  e.g. `OrderPort`
-- Port out:       `{Entity}Repository`, `{Entity}Publisher` in domain/ports/out
-- Adapter:        `{Tech}{Entity}{Role}`             e.g. `JpaOrderRepository`
-- Fake (test):    `InMemory{Port}`                   e.g. `InMemoryOrderRepository`
-- Command:        `{Action}{Entity}Command`          e.g. `CreateOrderCommand`
-- Event:          `{Entity}{Action}Event`            e.g. `OrderCreatedEvent`
-- Exception:      `{Condition}Exception`             e.g. `InsufficientCreditException`
+### close a lesson
+load:
+  - .specs/lessons/{lesson-name}.ctx.md
+  - .claude/skills/close-lesson.md
+  - .claude/context/focus.toon
+  - .specs/SPEC.toon
 
-## What NEVER to do
-- Generate `@Entity`, `@Repository`, `@Component`, `@Service` inside `domain/`
-- Skip port interface and go directly to adapter implementation
-- Put business logic inside adapters or controllers
-- Use `Optional.get()` without `isPresent()` or `orElseThrow()`
-- Create use cases that import JPA, Kafka, or HTTP classes
-- Emit domain events before persisting the aggregate
-- Use `@Autowired` field injection — constructor injection only
-- Run E2E tests to validate domain logic — use unit tests for that
+### any task
+load:
+  - .claude/context/focus.toon     (always)
+  - .specs/SPEC.toon               (always)
 
-## Session Rules
-- One feature scope per session — do not mix features
-- After completing a unit of work, update the corresponding `.ctx.md`
-- If ArchUnit tests fail, fix architecture violation before generating new code
-- Always run the arch sensor before starting a new implementation task
+## Format contract
+- .toon  → structured data, indexes, context state
+- .ctx.md → rules, constraints, lesson specs (agent-optimized)
+- .md    → human documentation only, never load as agent context
+
+## Never load
+- .docs/**/*.md into agent context (human-only)
+- full Maven build logs (use harness output only)
+- multiple lesson specs at once (one lesson per session)

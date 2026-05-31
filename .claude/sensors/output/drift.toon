@@ -1,0 +1,13 @@
+# drift report
+generated: 2026-05-30
+
+[lessons-without-docs]
+lesson
+
+[lessons-without-spec]
+lesson
+
+[specs-without-lesson-dir]
+spec
+
+total-issues: 0

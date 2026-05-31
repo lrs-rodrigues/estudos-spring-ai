@@ -1,0 +1,17 @@
+# specs index
+updated: 2026-05-30
+
+[active 0]
+id | name | concept | provider | file
+
+[changes 0]
+id | name | concept | provider | file
+
+[draft 0]
+id | name | concept | file
+
+[archived 3]
+id | name | concept | archived-date | file
+1 | chat-basic | Prompt simples usando ChatClient | 2026-05-30 | .specs/.archive/chat-basic.ctx.md
+2 | prompt-templates | Prompts reutilizáveis e parametrizados | 2026-05-30 | .specs/.archive/prompt-templates.ctx.md
+3 | chat-streaming | Respostas em streaming com ChatClient | 2026-05-30 | .specs/.archive/chat-streaming.ctx.md

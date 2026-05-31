@@ -1,0 +1,13 @@
+# maintenance report
+generated: 2026-05-30
+
+[context-inconsistencies]
+issue
+
+[stale-changes]
+spec | days-old
+
+[stale-context-files]
+file | days-since-update
+
+total-issues: 0

@@ -1,41 +1,61 @@
 #!/bin/bash
-# drift-sensor.sh — detect specs without .ctx.md and unimplemented features
-# Usage: bash .claude/sensors/drift-sensor.sh
+# drift-sensor.sh
+# Detects lessons without corresponding documentation or spec
 
-echo "=== Drift Sensor ==="
-DRIFT=0
+OUTPUT=".claude/sensors/output/drift.toon"
+mkdir -p .claude/sensors/output
 
-echo "--- Specs missing .ctx.md ---"
-while IFS= read -r f; do
-  ctx="${f%.md}.ctx.md"
-  if [ ! -f "$ctx" ]; then
-    echo "MISSING CTX: $ctx"
-    DRIFT=1
+echo "# drift report" > $OUTPUT
+echo "generated: $(date +%Y-%m-%d)" >> $OUTPUT
+
+ISSUES=0
+
+# lessons/ dirs without a .docs entry
+echo "" >> $OUTPUT
+echo "[lessons-without-docs]" >> $OUTPUT
+echo "lesson" >> $OUTPUT
+
+find lessons/ -maxdepth 1 -mindepth 1 -type d \
+  ! -name "_template" | sort | while read lesson_dir; do
+  name=$(basename "$lesson_dir")
+  doc=".docs/lessons/${name}.md"
+  if [ ! -f "$doc" ]; then
+    echo "$name" >> $OUTPUT
+    ISSUES=$((ISSUES+1))
   fi
-done < <(find .specs/features -name "*.md" | grep -v "\.ctx\.md" 2>/dev/null)
+done
 
-echo ""
-echo "--- Features not yet implemented (.ctx.md still has placeholder) ---"
-while IFS= read -r f; do
-  type=$(grep "^type:" "$f" | awk '{print $2}')
-  if [ "$type" = "feature" ]; then
-    echo "NOT IMPLEMENTED: $f"
+# lessons/ dirs without an active spec
+echo "" >> $OUTPUT
+echo "[lessons-without-spec]" >> $OUTPUT
+echo "lesson" >> $OUTPUT
+
+find lessons/ -maxdepth 1 -mindepth 1 -type d \
+  ! -name "_template" | sort | while read lesson_dir; do
+  name=$(basename "$lesson_dir")
+  spec=".specs/lessons/${name}.ctx.md"
+  archived=".specs/.archive/${name}.ctx.md"
+  if [ ! -f "$spec" ] && [ ! -f "$archived" ]; then
+    echo "$name" >> $OUTPUT
+    ISSUES=$((ISSUES+1))
   fi
-done < <(find . -name "*.ctx.md" | xargs grep -l "implemented-in: (fill" 2>/dev/null)
+done
 
-echo ""
-echo "--- Cucumber .feature files without matching .ctx.md ---"
-while IFS= read -r f; do
-  feature=$(basename "$f" .feature)
-  if ! find .specs -name "${feature}.ctx.md" 2>/dev/null | grep -q .; then
-    echo "ORPHAN FEATURE: $f"
-    DRIFT=1
+# active specs without a lesson/ dir
+echo "" >> $OUTPUT
+echo "[specs-without-lesson-dir]" >> $OUTPUT
+echo "spec" >> $OUTPUT
+
+find .specs/lessons/ -name "*.ctx.md" \
+  ! -name "_template.ctx.md" | sort | while read spec; do
+  name=$(basename "$spec" .ctx.md)
+  if [ ! -d "lessons/$name" ]; then
+    echo "$name" >> $OUTPUT
+    ISSUES=$((ISSUES+1))
   fi
-done < <(find e2e -name "*.feature" 2>/dev/null)
+done
 
-echo ""
-if [ $DRIFT -eq 0 ]; then
-  echo "STATUS: CLEAN — no drift detected"
-else
-  echo "STATUS: DRIFT FOUND — update .ctx.md files before generating new code"
-fi
+echo "" >> $OUTPUT
+echo "total-issues: $ISSUES" >> $OUTPUT
+
+cat $OUTPUT
